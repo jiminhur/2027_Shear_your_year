@@ -76,14 +76,13 @@ button:not(:disabled):active { color: var(--red); }
 }
 #title {
   top: var(--top);
-  font-size: clamp(25px, min(10.1vw, 6.1svh), 76px);
+  font-size: clamp(22px, min(7.65vw, 4.65svh), 57px);
   font-weight: 400;
   line-height: 1;
   letter-spacing: -.042em;
   font-kerning: normal;
 }
 #title i { letter-spacing: -.041em; }
-#title.finished { font-size: clamp(24px, min(9.38vw, 5.75svh), 70px); }
 #stars { pointer-events: none; }
 #reset {
   position: absolute;
@@ -124,6 +123,23 @@ button:not(:disabled):active { color: var(--red); }
 }
 #score.quiet { opacity: 0; }
 #score i { padding-left: .035em; }
+/* Set the goodbye in the same line as the invitation. */
+#score.farewell { white-space: nowrap; text-shadow: 0 1px 4px #07192b; }
+#score.farewell i { position: relative; display: inline-block; }
+.loose { position: absolute; pointer-events: none; z-index: 1; line-height: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  #score.farewell i { animation: uncoil .19s .16s ease-out both; }
+  #score.farewell i::after {
+    content: ''; position: absolute; top: 54%; left: -.03em; right: .24em;
+    height: 1px; background: currentColor; opacity: .84; transform-origin: left;
+    animation: cut .21s .645s ease-in-out both;
+  }
+  @keyframes uncoil {
+    from { opacity: 0; transform: translateY(-.5em) rotate(-5deg); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes cut { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+}
 #clipper {
   position: fixed;
   z-index: 4;
@@ -149,10 +165,10 @@ button:not(:disabled):active { color: var(--red); }
   }
   #card { max-width: none; min-height: 295px; }
   .stage { top: 44%; left: 69%; }
-  #title, #title.finished {
+  #title {
     top: 36%; left: 24%;
     width: 42%; white-space: normal; text-wrap: balance;
-    font-size: min(4.75vw, 8.6svh);
+    font-size: min(3.75vw, 6.9svh);
   }
   #score { top: 57%; left: 24%; white-space: normal; width: 40%; text-wrap: balance; }
   #reset { left: 24%; bottom: 8%; }
