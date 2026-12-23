@@ -12,8 +12,14 @@ const smooth = u => clamp(u) ** 2 * (3 - 2 * clamp(u));
 const mix = (a, b, u) => a + (b - a) * u;
 const random = (a,b) => mix(a, b, Math.random());
 const white = '#fff';
-const worries = ['stress','doubt','anger','guilt','fear','worry'];
-const greeting='Three cheers for a lighter year.';
+const worries = [
+  ['stress','strain','regret','burden','unease','nerves'],
+  ['doubt','guilt','dread','worry','panic','haste'],
+  ['anger','spite','doubt','shame','gloom'],
+  ['guilt','haste','noise','dread'],
+  ['fear','fuss','rush','envy'],
+  ['worry','doubt','guilt','worry','haste']
+];
 let textSize = 33.28, ground = 730;
 let count = 0, phase = 'ready', pointer, peel, frameId = 0;
 let startFinal = 0, lastStroke = -5000, blinkAt = -5000;
@@ -221,6 +227,108 @@ function meadow(box,card,scale) {
   }
   grain(c,rng,12);
 }
+// This surface covers the sky, independent of the sheep's square drawing area.
+// The radius check includes each star's soft halo at maximum brightness.
+const sky=$('stars'), night=sky.getContext('2d');
+let lights=[], skyFrame=0, skyStart=0, previousSkyFrame=0;
+let skyWidth=0, skyHeight=0;
+function stopLights() {
+  cancelAnimationFrame(skyFrame);
+  skyFrame=skyStart=previousSkyFrame=0;
+  sky.hidden=true;
+  lights=[];
+}
+function setLights(box,scale) {
+  const rng=seeded(17291);
+  const w=skyWidth=document.documentElement.clientWidth;
+  const h=skyHeight=Math.ceil(box.top+scrollY+unit*556);
+  const resolution=Math.min(2,scale,Math.sqrt(2400000/(w*h)));
+  sky.width=Math.round(w*resolution);
+  sky.height=Math.round(h*resolution);
+  sky.style.height=h+'px';
+  night.setTransform(sky.width/w,0,0,sky.height/h,0,0);
+  const masks=[title,score].map(el=>el.getBoundingClientRect());
+  const center=box.left+unit*403, top=box.top+scrollY+unit*358;
+  const density=Math.min(310,Math.round(65+(w*h)/4800));
+  const scaleStar=Math.min(1.38,Math.max(.90,Math.sqrt(unit*1.65)));
+  lights=[];
+  for(let n=0;n<density*6 && lights.length<density;n++) {
+    const x=w*rng(),y=h*rng();
+    const cross=lights.length<Math.round(density*.088);
+    const size=scaleStar*(cross?3.8+5.8*rng()**1.4:.38+1.03*rng()**2);
+    const edge=cross?size*1.9+4:6+size*3;
+    if (x<edge||x>w-edge||y<edge+6||y>h-edge) continue;
+    if(masks.some(m=>x>m.left-edge-11 && x<m.right+edge+11 &&
+      y>m.top+scrollY-edge-7 && y<m.bottom+scrollY+edge+7)) continue;
+    const dx=(x-center)/unit,dy=(y-top)/unit;
+    if(Math.hypot(dx/266,dy/211)<1.04 ||
+       Math.hypot((dx+195)/154,(dy+162)/112)<1.05) continue;
+    const range=cross?Math.min(w*.20,108):7;
+    if(lights.some(s=>Math.hypot(s.x-x,s.y-y)<range)) continue;
+    lights.push({x,y,size,cross,angle:(rng()-.5)*.9,ratio:.49+rng()*.34,
+      wait:.10+rng()*1.50+(y/h)*.22,
+      phase:rng()*tau, speed:.56+rng()*1.45,
+      glow:cross?.68+rng()*.24:.22+rng()*.48});
+  }
+  sky.hidden=false;
+}
+function paintLight(s,strength) {
+  const {x,y,size,cross}=s;
+  if(strength<.015) return;
+  night.save();
+  night.translate(x,y);
+  night.globalAlpha=strength;
+  if(cross) {
+    night.rotate(s.angle);
+    const r=size*(.45+.64*strength);
+    const halo=night.createRadialGradient(0,0,0,0,0,r*1.86);
+    halo.addColorStop(0,'rgba(248,250,255,.45)');
+    halo.addColorStop(.26,'rgba(194,218,255,.12)');
+    halo.addColorStop(1,'rgba(182,208,255,0)');
+    night.fillStyle=halo;
+    night.fillRect(-2*r,-2*r,4*r,4*r);
+    night.fillStyle='#fffbee';
+    night.beginPath();
+    night.moveTo(0,-r);
+    night.quadraticCurveTo(.09*r,-.085*r,r*s.ratio,0);
+    night.quadraticCurveTo(.09*r,.075*r,0,r);
+    night.quadraticCurveTo(-.08*r,.085*r,-r*s.ratio,0);
+    night.quadraticCurveTo(-.09*r,-.075*r,0,-r);
+    night.fill();
+  }
+  night.beginPath();
+  night.fillStyle='#fffdf4';
+  night.arc(0,0,cross?1.12:size,0,tau);
+  night.fill();
+  night.restore();
+}
+function shimmer(now) {
+  skyFrame=0;
+  if(phase!=='done'||document.hidden) return;
+  if (!motion.matches) skyFrame=requestAnimationFrame(shimmer);
+  if(now-previousSkyFrame<45 && previousSkyFrame && !motion.matches) return;
+  previousSkyFrame=now;
+  const t=Math.max(0,(now-skyStart)/1000);
+  night.clearRect(0,0,skyWidth,skyHeight);
+  for(const s of lights) {
+    const age=t-s.wait;
+    const flicker=.5+.5*Math.cos(s.speed*age+s.phase+.63*Math.sin(age*1.72+s.phase));
+    const bloom=Math.exp(-(((age-.78)/.47)**2));
+    const ambient=s.cross?.34+.49*flicker**3:.44+.54*flicker;
+    const strength=motion.matches?.79:smooth(age/.68)*Math.min(1,ambient+.62*bloom);
+    paintLight(s,s.glow*strength);
+  }
+}
+function syncLights() {
+  cancelAnimationFrame(skyFrame);
+  skyFrame=previousSkyFrame=0;
+  if(phase!=='done'||document.hidden) return;
+  if(!skyStart) skyStart=performance.now();
+  setLights(canvas.getBoundingClientRect(),window.devicePixelRatio||1);
+  shimmer(performance.now());
+}
+document.addEventListener('visibilitychange',syncLights);
+
 // The undercoat stays on the sheep. Make the fibre tile once, at print
 // resolution, so it can follow the body through the rebound and both jumps.
 function makeFelt(ink=false) {
@@ -266,13 +374,75 @@ const outline = [
 const face=new Path2D('M66 133 C65 85 94 72 130 72 C174 72 198 96 196 139 C195 182 176 219 131 220 C92 221 67 183 66 133Z');
 const ear=new Path2D('M0 -2 C-6 -23 -54 -20 -77 5 C-96 25 -82 41 -59 39 C-30 37 -1 18 0 -2Z');
 const bangs=new Path2D('M62 94 C58 76 71 60 87 60 C91 38 119 31 134 46 C154 27 186 40 187 62 C215 64 222 102 199 114 C188 121 176 118 166 110 C153 125 129 126 116 112 C95 127 64 118 62 94Z');
+// Follow the comb, not the centre of the fingertip. The eyes lead the head.
+// The direction softens near the nose, so crossing the face never flips it.
+function forward() {
+  return {x:0,y:0,headX:0,headY:0,goalX:0,goalY:0,last:0,until:0};
+}
+const bladeOffset=41;
+let gaze=forward();
+function lookAtBlade(p,touch,active) {
+  if(motion.matches || (count>=6 && !(active && phase==='finishing'))) return;
+  const dx=p.x-(136+count*2.5);
+  const dy=p.y-(148+count*2.8)-(touch ? bladeOffset/unit : 0);
+  const distance=Math.hypot(dx,dy,92);
+  gaze.goalX=dx/distance;
+  gaze.goalY=dy/distance;
+  gaze.until=active ? Infinity : performance.now()+780;
+  draw();
+}
+function letGo() {
+  if(gaze.until) {
+    gaze.until=Math.min(gaze.until,performance.now()+425);
+    draw();
+  }
+}
+function followBlade(now) {
+  if(motion.matches || startFinal) {
+    gaze=forward();
+    return;
+  }
+  const g=gaze;
+  if(!g.until) return;
+  const dt=Math.min(42,Math.max(1,now-g.last));
+  g.last=now;
+  const focused=now<g.until;
+  if(!focused) g.goalX=g.goalY=0;
+  const fast=1-Math.exp(-dt/(focused?68:118));
+  const slow=1-Math.exp(-dt/145);
+  g.x=mix(g.x,g.goalX,fast);
+  g.y=mix(g.y,g.goalY,fast);
+  g.headX=mix(g.headX,g.x,slow);
+  g.headY=mix(g.headY,g.y,slow);
+  const moving=Math.hypot(g.x-g.goalX,g.y-g.goalY,g.headX-g.x,g.headY-g.y)>.004;
+  if(moving || (focused && Number.isFinite(g.until))) draw();
+  else if(!focused) gaze=forward();
+}
+function eye(x,shut,angle) {
+  // Invert the tilt of the face so both pupils point at the same blade.
+  const dx=gaze.x*Math.cos(angle)+gaze.y*Math.sin(angle);
+  const dy=gaze.y*Math.cos(angle)-gaze.x*Math.sin(angle);
+  const px=x+1.4*dx, py=148+1.1*dy;
+  const pupilX=px+4.8*dx, pupilY=py+4.95*dy;
+  const lid=shape(px,py,11.5,Math.max(1.1,11.6*(1-shut)));
+  stamp(lid,white);
+  if(shut>.82) return;
+  ctx.save();
+  ctx.clip(lid);
+  stamp(shape(pupilX,pupilY,6.85,6.4),'#0c0d1a');
+  stamp(shape(pupilX-2,pupilY-2.2,1.50,1.50),white);
+  ctx.restore();
+}
+
 function portrait(now,field,jump,follow,tilt,shut) {
   const neck=shift(136,151,5,field);
   const happy=startFinal>0 && !motion.matches ?
-    smooth((now-startFinal-1170)/150)*(1-smooth((now-startFinal-2740)/165)) : 0;
+    smooth((now-startFinal+260)/140)*(1-smooth((now-startFinal-2740)/165)) : 0;
   ctx.save();
-  ctx.translate(mix(136,neck.x,.36)+7+follow*2.5,mix(151,neck.y,.34)+follow*2.8);
-  ctx.rotate(-.124+tilt+.085*jump.flutter+.058*happy);
+  const angle=-.124+tilt+.085*jump.flutter+.058*happy+.055*gaze.headY+.026*gaze.headX;
+  ctx.translate(mix(136,neck.x,.36)+7+follow*2.5+4*gaze.headX,
+                mix(151,neck.y,.34)+follow*2.8+3.4*gaze.headY);
+  ctx.rotate(angle);
   ctx.translate(-136,-151);
   for(const side of [-1,1]) {
     ctx.save();
@@ -294,7 +464,7 @@ function portrait(now,field,jump,follow,tilt,shut) {
       ctx.quadraticCurveTo(x,150-16*happy,x+10,150);
       ctx.stroke();
     } else {
-      stamp(shape(x,148,9.8,Math.max(1,10.4*(1-shut))),white);
+      eye(x,shut,angle);
     }
   }
   ctx.restore();
@@ -513,8 +683,9 @@ function tieWool() {
   setType(textSize);
   const strands=locks.map((group,layer)=>{
     const letters=[];
-    const word=worries[layer];
-    for (const [x,y,degrees,bend] of group) {
+    for (const [index,[x,y,degrees,bend]] of group.entries()) {
+      const variants=worries[layer];
+      const word=variants[index%variants.length];
       const direction=degrees*tau/360, arc=bend*tau/360;
       const widths=[...word].map(ch=>ctx.measureText(ch).width+textSize*.055);
       const length=widths.reduce((a,b)=>a+b,0);
@@ -570,60 +741,100 @@ function resize() {
   for(const g of falling) if (g.rest) g.y=ground-g.pad;
   meadow(box,card,scale);
   knots=tieWool();
+  core=arrangeWishes(kept,textSize);
+  if(phase==='done') syncLights();
   draw();
 }
-// Four letters in each word. The last twelve glyphs never leave the fleece.
-const kept = ['LOVE', 'REST', 'LUCK'];
-const core = [...kept.join('')].map((ch,k)=>{
-  const a=k*2.4;
-  const radius=28+Math.sqrt(k)*25;
-  return {ch,x:344+radius*Math.cos(a),y:312+.83*radius*Math.sin(a),angle:a};
-});
+// Keep just the gift, never an identifier. Replay in this browser opens
+// the same card, even if the reader closes it between visits.
+const wishes=['JOY','HOPE','PEACE','BLISS','CHEER','GRACE','HEALTH','WEALTH',
+              'WISDOM','HAPPINESS','PROSPERITY'];
+function pickGift() {
+  const key='shear-your-year.2027.wish';
+  try {
+    const previous=localStorage.getItem(key);
+    if (wishes.includes(previous)) return previous;
+  } catch { /* Storage can be disabled in embedded previews. */ }
+  const gift=wishes[Math.floor(Math.random()*wishes.length)];
+  try { localStorage.setItem(key,gift); } catch { /* Keep it for this visit. */ }
+  return gift;
+}
+const kept=['LOVE',pickGift(),'LUCK'];
+let core=[];
+// Each word has its own axis of symmetry. Short words keep the same pitch,
+// longer ones have tighter tracking and the same type size whenever possible.
+function arrangeWishes(words,size) {
+  const letters=[];
+  for(const [row,word] of words.entries()) {
+    const spacing=Math.min(57,302/Math.max(1,word.length-1));
+    for(const [col,ch] of [...word].entries()) {
+      const a=letters.length*2.4, radius=28+Math.sqrt(letters.length)*25;
+      letters.push({ch,row,col,angle:a,
+        size:Math.min(size,spacing*1.04),
+        x:344+radius*Math.cos(a),y:312+.83*radius*Math.sin(a),
+        endX:348+(col-(word.length-1)/2)*spacing,endY:308+(row-1)*56});
+    }
+  }
+  return letters;
+}
 function keepLetters(now,field) {
-  for (const [k,g] of core.entries()) {
-    const row=Math.floor(k/4), col=k%4;
+  for (const g of core) {
+    const {row,col}=g;
     const p=shift(g.x,g.y,5,field);
     const step=count<6 ? 0 : motion.matches ? 1 :
-      clamp((now-lastStroke-335-row*184-col*39)/670);
+      clamp((now-lastStroke-335-row*184-col*33)/650);
     const turn=smooth(step);
-    const endX=348+(col-1.5)*56, endY=308+(row-1)*55;
     const arc=Math.sin(turn*Math.PI);
     const a=(g.angle-Math.round(g.angle/tau)*tau)*(1-turn);
-    letter(g.ch,mix(p.x,endX,turn)+arc*(row-1)*23,
-           mix(p.y,endY,turn)-arc*(9+col*3),a);
+    if(g.size!==textSize && turn) setType(mix(textSize,g.size,turn));
+    letter(g.ch,mix(p.x,g.endX,turn)+arc*(row-1)*23,
+           mix(p.y,g.endY,turn)-arc*(9+col*3),a);
+    if(g.size!==textSize && turn) setType(textSize);
   }
 }
-
-// A single line is enough to name what was shed and what takes its place.
-const gifts=['ease','trust','calm','grace','courage','wonder'];
 function update() {
-  const done=phase==='done';
+  const done=phase==='done', relief=phase==='relief';
   title.classList.toggle('finished',done);
-  if(done || !count) {
+  if(done || relief || !count) {
     const accent=document.createElement('i');
-    accent.textContent=done ? 'Yours' : 'your';
-    if(done) title.replaceChildren(accent,' to keep in 2027');
-    else title.replaceChildren('Shear ',accent,' 2027');
+    if(done) {
+      accent.textContent='lighter';
+      title.replaceChildren('Here’s to a ',accent,' 2027.');
+    } else if(relief) {
+      accent.textContent='much better.';
+      title.replaceChildren('Ah, ',accent);
+    } else {
+      accent.textContent='wasn’t it?';
+      title.replaceChildren('Quite a year, ',accent);
+    }
+    if ((done || relief) && !motion.matches && title.animate)
+      title.animate([{opacity:0},{opacity:1}],{duration:420,easing:'ease-out'});
   }
   reset.hidden=!done;
-  if (done) score.textContent=greeting;
-  else if (!count) score.textContent='Swipe the sheep. Shed the stress.';
-  else {
-    const gone=document.createElement('span');
-    gone.textContent=worries[count-1];
-    score.replaceChildren('Less ',gone,'. More '+gifts[count-1]+'.');
-  }
+  score.classList.toggle('quiet',!!count && !done);
+  if (done) {
+    const ending=document.createElement('i');
+    ending.textContent='make the cut.';
+    score.replaceChildren('May only the good things ',ending);
+  } else if(!count) score.textContent='Swipe away the worries of 2026.';
+  else score.replaceChildren();
   canvas.tabIndex=count<6 ? 0 : -1;
   canvas.setAttribute('role',count<6 ? 'button' : 'img');
-  canvas.setAttribute('aria-label',done ? 'Love, rest, luck.' :
-    count<6 ? 'Swipe or press to shear away '+worries[count]+'. '+(6-count)+' of 6 layers left.' :
+  canvas.setAttribute('aria-label',done ? kept.join(', ')+'.' :
+    count<6 ? 'Swipe or press to shear away the worries. '+(6-count)+' of 6 layers left.' :
     'Letting the last letters go.');
+  if(count>=6 && !(pointer && phase==='finishing')) hideClipper();
+  if(done) syncLights();
 }
+
 function again() {
   count=0; phase='ready';
+  stopLights();
+  hideClipper();
   falling=[]; pointer=peel=null; lastStroke=-5000; nextBleat=0;
   startFinal=0;
   blinkAt=-5000;
+  gaze=forward();
   update(); draw();
 }
 function release(at,dir,force) {
@@ -711,15 +922,19 @@ function paint(now) {
 
   if (peel && (motion.matches || now-peel.time>=720)) peel=null;
   if (motion.matches) falling=[];
-  if (phase==='finishing' && !startFinal && (motion.matches ||
-      (!falling.length && now-lastStroke>=1490))) {
-    startFinal=now;
+  if (phase==='finishing' && (motion.matches || now-lastStroke>820)) {
+    phase='relief';
+    // Wait for the last of the falling type to clear before the jumps.
+    update();
+  }
+  if (phase==='relief' && !startFinal && (motion.matches ||
+      (!falling.length && now-lastStroke>=1550))) {
+    startFinal=now+(motion.matches?0:260);
     if(!motion.matches) baa(true);
   }
-  if (startFinal && phase==='finishing' && (motion.matches || now-startFinal>=hopTime)) {
+  if (startFinal && phase==='relief' && now-startFinal>=(motion.matches?1200:hopTime)) {
     phase='done';
     update();
-    if (!motion.matches && title.animate) title.animate([{opacity:0},{opacity:1}], {duration:380});
   }
   ctx.setTransform(canvas.width/750,0,0,canvas.height/viewHeight,0,0);
   ctx.clearRect(0,0,750,viewHeight);
@@ -736,28 +951,53 @@ function paint(now) {
       letter(g.ch,point.x,point.y,g.angle);
     }
   }
+  followBlade(now);
   portrait(now,field,jump,follow,tilt,shut);
   ctx.restore();
-  // Preserve a small reading space as the clippings pass the instruction.
-  const caption=score.getBoundingClientRect();
-  const bounds=canvas.getBoundingClientRect();
-  const cy=(caption.top+caption.height*.5-bounds.top)/unit-50;
-  const cx=(caption.left+caption.width*.5-bounds.left)/unit-55;
   for (const g of falling) {
     // Substeps keep a slow frame from delaying the shower or skipping a bounce.
     const age=Math.max(0,(now-g.born)/1000);
     if (age>2.75) { g.y=ground+textSize*2; continue; }
     while (age-g.age>.00001) fall(g,Math.min(1/75,age-g.age));
-    const clearance=Math.max(Math.abs(g.x-cx)-caption.width*.5/unit,Math.abs(g.y-cy)-caption.height*.5/unit);
-    ctx.globalAlpha=smooth((clearance+textSize*.04)/(textSize*1.22));
     letter(g.ch,g.x,g.y,g.angle);
   }
   falling=falling.filter(g=>g.y<ground+textSize*1.75);
   ctx.globalAlpha=1;
-  if (falling.length || peel || phase==='finishing' || now-lastStroke<730 ||
+  if (falling.length || peel || phase==='finishing' || phase==='relief' || now-lastStroke<730 ||
       (startFinal && !motion.matches && now-startFinal<2940) ||
       now-blinkAt<180 || (pointer && !pointer.used && now-pointer.startTime<120)) draw();
 }
+
+// Place the hot spot on the comb. A touch places the comb just above the
+// fingertip so the hand doesn't cover the cut.
+const clipper=$('clipper');
+function hideClipper() {
+  letGo();
+  clipper.setAttribute('hidden','');
+  clipper.classList.remove('on');
+  canvas.classList.remove('trimming');
+}
+function inReach(p, touch) {
+  const pad=touch ? 50 : 0;
+  return p.x>=-pad && p.x<=640+pad && p.y>=-pad && p.y<=615+pad;
+}
+function moveClipper(e) {
+  const touch=e.pointerType==='touch';
+  const active=pointer && pointer.id===e.pointerId;
+  if (count>=6 && !(active && phase==='finishing')) return hideClipper();
+  if (touch && !active) return hideClipper();
+  const b=point(e);
+  if(!inReach(b,touch)) return hideClipper();
+  lookAtBlade(b,touch,active);
+  const turn=active && !motion.matches ? Math.max(-.29,Math.min(.29,(b.x-pointer.p.x)/280)) : 0;
+  const angle=-.53+turn;
+  clipper.style.transform='translate3d('+e.clientX+'px,'+(e.clientY-(touch?bladeOffset:0))+'px,0) rotate('+angle+'rad) scale('+(touch?1.22:1)+')';
+  clipper.removeAttribute('hidden');
+  canvas.classList.add('trimming');
+  clipper.classList.toggle('on',!!active);
+}
+canvas.onpointerleave=hideClipper;
+window.addEventListener('blur',hideClipper);
 
 function point(e) {
   const r=canvas.getBoundingClientRect();
@@ -771,14 +1011,16 @@ function step() {
 canvas.onpointerdown=e=>{
   if (e.button!==0 || pointer || count>=6) return;
   const p=point(e);
-  if (p.x<0 || p.x>640 || p.y<0 || p.y>615) return;
+  if (!inReach(p,e.pointerType==='touch')) return;
   e.preventDefault();
   wakeSound();
   canvas.setPointerCapture(e.pointerId);
   pointer={id:e.pointerId,p,dx:0,dy:0,start:e.timeStamp,startTime:performance.now(),used:false,buzz:false};
+  moveClipper(e);
   draw();
 };
 canvas.onpointermove=e=>{
+  if(!pointer || pointer.id===e.pointerId) moveClipper(e);
   const s=pointer;
   if (!s || s.id!==e.pointerId || s.used) return;
   const p=point(e);
@@ -805,6 +1047,9 @@ function stop(e) {
     release(pointer.p,dir,.4);
   }
   pointer=null;
+  if(e.pointerType==='mouse' && e.type==='pointerup') moveClipper(e);
+  else hideClipper();
+  letGo();
   draw();
 }
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=stop;
@@ -817,8 +1062,16 @@ resize();
 again();
 document.fonts.ready.then(resize);
 window.addEventListener('resize',resize);
-motion.addEventListener('change',draw);
-setInterval(()=>{
-  if (!document.hidden && !motion.matches) { blinkAt=performance.now(); draw(); }
-},5100);
+motion.addEventListener('change',()=>{syncLights();draw();});
+// Blink in the pauses between strokes, never over a glance or a landing.
+function blink() {
+  const now=performance.now();
+  if (!document.hidden && !motion.matches && !pointer && !gaze.until &&
+      (count<6 ? now-lastStroke>950 : phase==='done' && now-startFinal>2940)) {
+    blinkAt=now;
+    draw();
+  }
+  setTimeout(blink,random(3450,6250));
+}
+setTimeout(blink,random(3100,4900));
 })();
