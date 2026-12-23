@@ -12,14 +12,9 @@ const smooth = u => clamp(u) ** 2 * (3 - 2 * clamp(u));
 const mix = (a, b, u) => a + (b - a) * u;
 const random = (a,b) => mix(a, b, Math.random());
 const white = '#fff';
-const worries = [
-  ['stress','strain','regret','burden','unease','nerves'],
-  ['doubt','guilt','dread','worry','panic','haste'],
-  ['anger','spite','doubt','shame','gloom'],
-  ['guilt','haste','noise','dread'],
-  ['fear','fuss','rush','envy'],
-  ['worry','doubt','guilt','worry','haste']
-];
+// Every curl in a layer spells the same concern.
+const worries=['stress','doubt','regret','guilt','fear'];
+const passes=worries.length;
 let textSize = 33.28, ground = 730;
 let count = 0, phase = 'ready', pointer, peel, frameId = 0;
 let startFinal = 0, lastStroke = -5000, blinkAt = -5000;
@@ -382,7 +377,7 @@ function forward() {
 const bladeOffset=41;
 let gaze=forward();
 function lookAtBlade(p,touch,active) {
-  if(motion.matches || (count>=6 && !(active && phase==='finishing'))) return;
+  if(motion.matches || (count>=passes && !(active && phase==='finishing'))) return;
   const dx=p.x-(136+count*2.5);
   const dy=p.y-(148+count*2.8)-(touch ? bladeOffset/unit : 0);
   const distance=Math.hypot(dx,dy,92);
@@ -422,22 +417,22 @@ function eye(x,shut,angle) {
   // Invert the tilt of the face so both pupils point at the same blade.
   const dx=gaze.x*Math.cos(angle)+gaze.y*Math.sin(angle);
   const dy=gaze.y*Math.cos(angle)-gaze.x*Math.sin(angle);
-  const px=x+1.4*dx, py=148+1.1*dy;
-  const pupilX=px+4.8*dx, pupilY=py+4.95*dy;
-  const lid=shape(px,py,11.5,Math.max(1.1,11.6*(1-shut)));
+  const px=x+1.25*dx+(x<130?1:-1), py=149+1.15*dy;
+  const pupilX=px+4.4*dx, pupilY=py+4.4*dy;
+  const lid=shape(px,py,11.4,Math.max(1.1,11.4*(1-shut)));
   stamp(lid,white);
   if(shut>.82) return;
   ctx.save();
   ctx.clip(lid);
-  stamp(shape(pupilX,pupilY,6.85,6.4),'#0c0d1a');
-  stamp(shape(pupilX-2,pupilY-2.2,1.50,1.50),white);
+  stamp(shape(pupilX,pupilY+.45,4.5,4.5),'#0e0e19');
   ctx.restore();
 }
 
 function portrait(now,field,jump,follow,tilt,shut) {
-  const neck=shift(136,151,5,field);
-  const happy=startFinal>0 && !motion.matches ?
-    smooth((now-startFinal+260)/140)*(1-smooth((now-startFinal-2740)/165)) : 0;
+  const neck=shift(136,151,passes,field);
+  // The two jumps settle into a small, lasting smile on the finished card.
+  const happy=phase==='done' ? .9 : startFinal>0 ?
+    (motion.matches ? .9 : smooth((now-startFinal+260)/140)) : 0;
   ctx.save();
   const angle=-.124+tilt+.085*jump.flutter+.058*happy+.055*gaze.headY+.026*gaze.headX;
   ctx.translate(mix(136,neck.x,.36)+7+follow*2.5+4*gaze.headX,
@@ -569,7 +564,7 @@ function shift(x,y,layer,field) {
 }
 // Let a shorn sheep keep a full, scalloped undercoat.
 function contour(layer,field) {
-  const scale=1-layer*.030;
+  const scale=1-layer*(.18/passes);
   const p=new Path2D(), coords=[];
   for (let i=0;i<outline.length;i+=2) {
     const x=349+(outline[i]-349)*scale;
@@ -582,7 +577,7 @@ function contour(layer,field) {
   p.closePath();
   return p;
 }
-const resting=Array.from({length:7},(_,i)=>contour(i,null));
+const resting=Array.from({length:passes+1},(_,i)=>contour(i,null));
 function fleece(path,edge) {
   ctx.save();
   stamp(path,felt);
@@ -613,7 +608,7 @@ function sheep(now,field,jump) {
   ctx.scale(1+.045*jump.fold,1-.072*jump.fold);
   ctx.translate(-349,-308);
   const first=peel ? count-1 : count;
-  for(let i=first;i<=6;i++) {
+  for(let i=first;i<=passes;i++) {
     ctx.save();
     if (peel && i===first) {
       ctx.translate(349+peel.x*lift*11,308+peel.y*lift*10);
@@ -622,9 +617,9 @@ function sheep(now,field,jump) {
       ctx.globalAlpha=1-lift*lift;
     }
     const path=field?contour(i,field):resting[i];
-    if (i===6) {
+    if (i===passes) {
       // Gentle shading at the boundary of the short coat.
-      stamp(path,felt,first<6?5:0);
+      stamp(path,felt,first<passes?5:0);
     } else fleece(path,i!==first);
     ctx.restore();
   }
@@ -672,20 +667,20 @@ const locks=[
     [447,390,76,-189],[255,397,83,221],[368,158,-50,201] ],
   [ [343,254,9,-136],[395,323,-18,121],[329,364,-23,-126],
     [254,310,21,146],[195,329,-31,100],[334,310,28,144],
-    [434,208,13,135],[278,388,2,-93],[288,190,63,166],[375,408,53,211] ],
-  [ [275,264,-35,-101],[394,223,-17,117],[419,287,63,119],
+    [434,208,13,135],[278,388,2,-93],[288,190,63,166],[375,408,53,211],
+    [275,264,-35,-101],[394,223,-17,117] ],
+  [ [419,287,63,119],
     [373,365,4,63],[268,356,19,135],[306,225,29,-130],
-    [309,320,70,122] ],
-  [ [340,244,-2,42],[246,302,-58,129],[345,372,-6,-94],
+    [309,320,70,122],
+    [340,244,-2,42],[246,302,-58,129],[345,372,-6,-94],
     [415,311,65,-128],[333,299,-17,151] ]
 ];
 function tieWool() {
   setType(textSize);
   const strands=locks.map((group,layer)=>{
     const letters=[];
-    for (const [index,[x,y,degrees,bend]] of group.entries()) {
-      const variants=worries[layer];
-      const word=variants[index%variants.length];
+    const word=worries[layer];
+    for (const [x,y,degrees,bend] of group) {
       const direction=degrees*tau/360, arc=bend*tau/360;
       const widths=[...word].map(ch=>ctx.measureText(ch).width+textSize*.055);
       const length=widths.reduce((a,b)=>a+b,0);
@@ -742,6 +737,7 @@ function resize() {
   meadow(box,card,scale);
   knots=tieWool();
   core=arrangeWishes(kept,textSize);
+  measureGoodbye();
   if(phase==='done') syncLights();
   draw();
 }
@@ -780,8 +776,8 @@ function arrangeWishes(words,size) {
 function keepLetters(now,field) {
   for (const g of core) {
     const {row,col}=g;
-    const p=shift(g.x,g.y,5,field);
-    const step=count<6 ? 0 : motion.matches ? 1 :
+    const p=shift(g.x,g.y,passes,field);
+    const step=count<passes ? 0 : motion.matches ? 1 :
       clamp((now-lastStroke-335-row*184-col*33)/650);
     const turn=smooth(step);
     const arc=Math.sin(turn*Math.PI);
@@ -792,9 +788,72 @@ function keepLetters(now,field) {
     if(g.size!==textSize && turn) setType(textSize);
   }
 }
+// Repeat the word from the current layer in the invitation's place.
+// Even five rapid swipes get five goodbyes; the shearing itself never waits.
+let goodbye=null, spoken=0, clearSpace=null;
+function measureGoodbye() {
+  if(!goodbye) return;
+  const box=canvas.getBoundingClientRect(), r=score.getBoundingClientRect();
+  clearSpace={x:(r.left+r.width/2-box.left)/unit-55, y:(r.top+r.height/2-box.top)/unit-50,
+    half:r.width/(2*unit)};
+}
+function showGoodbye(now) {
+  const word=worries[spoken++];
+  const name=document.createElement('i');
+  name.textContent=word+'.';
+  goodbye={name,at:now};
+  score.classList.remove('quiet');
+  score.classList.add('farewell');
+  score.replaceChildren('Goodbye, ',name);
+  measureGoodbye();
+}
+function dropWord() {
+  // Release the letters from their exact printed positions on the postcard.
+  const {name}=goodbye;
+  if (!motion.matches && name.animate) {
+    const card=$('card'), bounds=card.getBoundingClientRect();
+    const range=document.createRange();
+    const pieces=Array.from(name.textContent.slice(0,-1),(ch,j)=>{
+      range.setStart(name.firstChild,j);
+      range.setEnd(name.firstChild,j+1);
+      const r=range.getBoundingClientRect();
+      const piece=document.createElement('i');
+      piece.className='loose';
+      piece.setAttribute('aria-hidden','true');
+      piece.textContent=ch;
+      piece.style.left=(r.left-bounds.left)+'px';
+      piece.style.top=(r.top-bounds.top+r.height/2)+'px';
+      return piece;
+    });
+    for(const [j,piece] of pieces.entries()) {
+      card.append(piece);
+      const drift=random(-26,26),turn=random(-139,139);
+      const fall=piece.animate([
+        {transform:'translateY(-50%)',offset:0,easing:'ease-in'},
+        {transform:'translate('+drift*.22+'px,1.1em) rotate('+turn*.16+'deg)',offset:.235,easing:'cubic-bezier(.45,.1,.72,.53)'},
+        {transform:'translate('+drift+'px,55vh) rotate('+turn+'deg)',offset:1}
+      ],{duration:random(593,667),delay:j*9,fill:'both'});
+      fall.onfinish=()=>piece.remove();
+    }
+  }
+  goodbye=clearSpace=null;
+  score.classList.remove('farewell');
+  score.replaceChildren();
+}
+function advanceGoodbye(now) {
+  const queued=spoken<count;
+  if(goodbye && now-goodbye.at>=(queued ? 890 : 1800)) dropWord();
+  if(!goodbye && queued) showGoodbye(now);
+}
+function resetGoodbyes() {
+  goodbye=clearSpace=null;
+  spoken=0;
+  score.classList.remove('farewell');
+  for(const part of document.querySelectorAll('.loose')) part.remove();
+}
+
 function update() {
   const done=phase==='done', relief=phase==='relief';
-  title.classList.toggle('finished',done);
   if(done || relief || !count) {
     const accent=document.createElement('i');
     if(done) {
@@ -811,24 +870,26 @@ function update() {
       title.animate([{opacity:0},{opacity:1}],{duration:420,easing:'ease-out'});
   }
   reset.hidden=!done;
-  score.classList.toggle('quiet',!!count && !done);
+  score.classList.toggle('quiet',relief);
   if (done) {
     const ending=document.createElement('i');
     ending.textContent='make the cut.';
     score.replaceChildren('May only the good things ',ending);
   } else if(!count) score.textContent='Swipe away the worries of 2026.';
-  else score.replaceChildren();
-  canvas.tabIndex=count<6 ? 0 : -1;
-  canvas.setAttribute('role',count<6 ? 'button' : 'img');
+  else if(relief) score.replaceChildren();
+  canvas.tabIndex=count<passes ? 0 : -1;
+  canvas.setAttribute('role',count<passes ? 'button' : 'img');
+  const left=passes-count;
   canvas.setAttribute('aria-label',done ? kept.join(', ')+'.' :
-    count<6 ? 'Swipe or press to shear away the worries. '+(6-count)+' of 6 layers left.' :
+    left>0 ? 'Swipe or press to shear away the worries. '+left+' of '+passes+' layers left.' :
     'Letting the last letters go.');
-  if(count>=6 && !(pointer && phase==='finishing')) hideClipper();
+  if(count>=passes && !(pointer && phase==='finishing')) hideClipper();
   if(done) syncLights();
 }
 
 function again() {
   count=0; phase='ready';
+  resetGoodbyes();
   stopLights();
   hideClipper();
   falling=[]; pointer=peel=null; lastStroke=-5000; nextBleat=0;
@@ -838,7 +899,7 @@ function again() {
   update(); draw();
 }
 function release(at,dir,force) {
-  if (count>=6) return;
+  if (count>=passes) return;
   const now=performance.now();
   const field=pressure(now);
   // A wave passes through the fleece. The part closest to the swipe snags
@@ -867,8 +928,8 @@ function release(at,dir,force) {
   lastStroke=now;
   peel=motion.matches ? null : {...dir,time:now,origin:at,force,initial:field?.load||0};
   if (!pointer?.buzz || (audio && audio.currentTime-lastBuzz>.35)) shaveSound(force);
-  if ([1,4].includes(count) || (count===6 && motion.matches)) baa(count===6);
-  if (count===6) {
+  if ([1,3].includes(count) || (count===passes && motion.matches)) baa(count===passes);
+  if (count===passes) {
     phase='finishing';
     startFinal=0;
   } else phase='shearing';
@@ -922,7 +983,8 @@ function paint(now) {
 
   if (peel && (motion.matches || now-peel.time>=720)) peel=null;
   if (motion.matches) falling=[];
-  if (phase==='finishing' && (motion.matches || now-lastStroke>820)) {
+  advanceGoodbye(now);
+  if (phase==='finishing' && !goodbye && spoken===passes) {
     phase='relief';
     // Wait for the last of the falling type to clear before the jumps.
     update();
@@ -945,7 +1007,7 @@ function paint(now) {
   const {follow,tilt,shut}=sheep(now,field,jump);
   setType(textSize);
   keepLetters(now,field);
-  for (let i=5;i>=count;i--) {
+  for (let i=passes-1;i>=count;i--) {
     for (const g of knots[i]) {
       const point=shift(g.sx,g.sy,i,field);
       letter(g.ch,point.x,point.y,g.angle);
@@ -959,12 +1021,16 @@ function paint(now) {
     const age=Math.max(0,(now-g.born)/1000);
     if (age>2.75) { g.y=ground+textSize*2; continue; }
     while (age-g.age>.00001) fall(g,Math.min(1/75,age-g.age));
+    if (clearSpace) {
+      const dx=Math.max(0,Math.abs(g.x-clearSpace.x)-clearSpace.half);
+      const dy=g.y-clearSpace.y;
+      ctx.globalAlpha=smooth((Math.hypot(dx,dy)/textSize-.87)/.82);
+    }
     letter(g.ch,g.x,g.y,g.angle);
   }
   falling=falling.filter(g=>g.y<ground+textSize*1.75);
   ctx.globalAlpha=1;
-  if (falling.length || peel || phase==='finishing' || phase==='relief' || now-lastStroke<730 ||
-      (startFinal && !motion.matches && now-startFinal<2940) ||
+  if (goodbye || spoken<count || falling.length || peel || phase==='finishing' || phase==='relief' || now-lastStroke<730 ||
       now-blinkAt<180 || (pointer && !pointer.used && now-pointer.startTime<120)) draw();
 }
 
@@ -984,7 +1050,7 @@ function inReach(p, touch) {
 function moveClipper(e) {
   const touch=e.pointerType==='touch';
   const active=pointer && pointer.id===e.pointerId;
-  if (count>=6 && !(active && phase==='finishing')) return hideClipper();
+  if (count>=passes && !(active && phase==='finishing')) return hideClipper();
   if (touch && !active) return hideClipper();
   const b=point(e);
   if(!inReach(b,touch)) return hideClipper();
@@ -1004,12 +1070,12 @@ function point(e) {
   return {x:(e.clientX-r.left)*750/r.width-55, y:(e.clientY-r.top)/unit-50};
 }
 function step() {
-  if (count>=6 || pointer) return;
+  if (count>=passes || pointer) return;
   wakeSound();
   release({x:321,y:272},{x:random(-.35,.35),y:.95},.5);
 }
 canvas.onpointerdown=e=>{
-  if (e.button!==0 || pointer || count>=6) return;
+  if (e.button!==0 || pointer || count>=passes) return;
   const p=point(e);
   if (!inReach(p,e.pointerType==='touch')) return;
   e.preventDefault();
@@ -1067,7 +1133,7 @@ motion.addEventListener('change',()=>{syncLights();draw();});
 function blink() {
   const now=performance.now();
   if (!document.hidden && !motion.matches && !pointer && !gaze.until &&
-      (count<6 ? now-lastStroke>950 : phase==='done' && now-startFinal>2940)) {
+      count<passes && now-lastStroke>950) {
     blinkAt=now;
     draw();
   }
