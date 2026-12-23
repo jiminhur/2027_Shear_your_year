@@ -13,7 +13,7 @@ const mix = (a, b, u) => a + (b - a) * u;
 const random = (a,b) => mix(a, b, Math.random());
 const white = '#fff';
 const worries = ['stress','doubt','anger','guilt','fear','worry'];
-const greeting='Here’s to a lighter year.';
+const greeting='Three cheers for a lighter year.';
 let textSize = 33.28, ground = 730;
 let count = 0, phase = 'ready', pointer, peel, frameId = 0;
 let startFinal = 0, lastStroke = -5000, blinkAt = -5000;
@@ -261,10 +261,44 @@ const outline = [
   55,439, 24,363, 66,317,
   17,261, 57,173, 120,158
 ];
-// Left-facing profile. Its tuft, eye and ear move with the neck, never with the clippings.
-const face=new Path2D('M159 160C164 194 146 226 115 229C102 228 96 223 88 221C61 217 17 225 10 200C4 177 40 122 66 109Q116 88 159 160Z');
-const ear=new Path2D('M143 106C165 96 217 130 225 164C233 196 203 201 173 181C148 166 125 117 143 106Z');
-const bangs=new Path2D('M51 105C49 85 66 72 81 73C86 47 113 34 135 43C159 20 192 41 198 61C224 60 249 91 234 115C221 140 180 146 150 126C132 148 99 146 89 131C64 141 45 126 51 105Z');
+// A small three-quarter tilt, floppy ears and a curly forelock. The face
+// stays in front of the moving type as the fleece springs back into shape.
+const face=new Path2D('M66 133 C65 85 94 72 130 72 C174 72 198 96 196 139 C195 182 176 219 131 220 C92 221 67 183 66 133Z');
+const ear=new Path2D('M0 -2 C-6 -23 -54 -20 -77 5 C-96 25 -82 41 -59 39 C-30 37 -1 18 0 -2Z');
+const bangs=new Path2D('M62 94 C58 76 71 60 87 60 C91 38 119 31 134 46 C154 27 186 40 187 62 C215 64 222 102 199 114 C188 121 176 118 166 110 C153 125 129 126 116 112 C95 127 64 118 62 94Z');
+function portrait(now,field,jump,follow,tilt,shut) {
+  const neck=shift(136,151,5,field);
+  const happy=startFinal>0 && !motion.matches ?
+    smooth((now-startFinal-1170)/150)*(1-smooth((now-startFinal-2740)/165)) : 0;
+  ctx.save();
+  ctx.translate(mix(136,neck.x,.36)+7+follow*2.5,mix(151,neck.y,.34)+follow*2.8);
+  ctx.rotate(-.124+tilt+.085*jump.flutter+.058*happy);
+  ctx.translate(-136,-151);
+  for(const side of [-1,1]) {
+    ctx.save();
+    ctx.translate(131+side*47,115);
+    ctx.scale(-side*.925,.96);
+    ctx.rotate(.04+.285*jump.flutter+side*tilt*1.57-.18*happy);
+    stamp(ear,ink,2);
+    ctx.restore();
+  }
+  stamp(face,ink);
+  stamp(bangs,felt,4);
+  for(const x of [102,155]) {
+    if(happy>.38) {
+      ctx.beginPath();
+      ctx.lineWidth=5.5;
+      ctx.lineCap='round';
+      ctx.strokeStyle=white;
+      ctx.moveTo(x-10,150);
+      ctx.quadraticCurveTo(x,150-16*happy,x+10,150);
+      ctx.stroke();
+    } else {
+      stamp(shape(x,148,9.8,Math.max(1,10.4*(1-shut))),white);
+    }
+  }
+  ctx.restore();
+}
 // Each leg is one tapered stroke with a soft, nearly flat end. The far
 // legs sit slightly higher and closer together in perspective.
 const feet=[
@@ -424,20 +458,8 @@ function sheep(now,field,jump) {
     } else fleece(path,i!==first);
     ctx.restore();
   }
-  const neck=shift(153,163,5,field);
-  ctx.save();
   const follow=count-(peel?1-lift:0);
-  ctx.translate(mix(153,neck.x,.34)+follow*2.6,mix(163,neck.y,.34)+follow*2.4);
-  ctx.rotate(-.04+tilt+.055*jump.flutter);
-  ctx.translate(-153,-163);
-  stamp(face,ink,3);
-  stamp(bangs,felt,4);
-  stamp(shape(85,160,10,Math.max(1,10*(1-shut))),white);
-  ctx.translate(151,116);
-  ctx.rotate(-.28*jump.flutter+tilt*1.8);
-  ctx.translate(-151,-116);
-  stamp(ear,ink,3);
-  ctx.restore();
+  return {follow,tilt,shut};
 }
 function setType(size) {
   ctx.font = '400 ' + size + 'px ' + font;
@@ -453,25 +475,34 @@ function letter(ch, x, y, angle) {
   ctx.restore();
 }
 
-// One emotion per pass. A few locks are close to horizontal so that a
-// reader can find the word among the tightly curled versions of itself.
+// Each group is woven into the others. No reserved place for a label.
+// The first two passes remove the densest curls on the outside.
 const locks=[
-  [ [316,86,2,29],[431,126,19,-128],[521,165,12,94],[574,231,59,114],
+  [ [311,103,38,181],[444,126,-46,-173],[521,165,12,94],[574,231,59,114],
     [594,326,-68,-119],[551,412,24,129],[460,473,-4,-71],
     [350,475,9,144],[244,475,-23,-107],[160,444,53,139],
     [103,377,64,-136],[105,278,-49,-120],[197,248,4,-113],
-    [246,148,-71,148],[552,304,88,173] ],
+    [259,152,-71,165],[552,304,88,173],
+    [380,145,104,222],[325,146,86,-253],[530,192,-40,192],
+    [582,291,30,-231],[560,385,100,198],[423,490,-37,-213],
+    [303,494,-170,249],[217,445,100,-225],[100,381,12,236],
+    [149,249,-39,212],[125,310,23,-202],[478,207,61,199],
+    [89,257,101,-214],[506,428,-4,205],[329,498,12,-229] ],
   [ [346,148,-18,-117],[461,169,16,100],[509,223,43,-115],
     [521,320,-41,159],[486,397,19,-112],[394,446,-4,-130],
     [289,439,18,-81],[197,392,48,151],[154,326,-76,132],
-    [260,228,-56,119],[380,208,-8,52],[321,204,28,169] ],
+    [257,219,-56,119],[380,208,-8,78],[321,204,28,169],
+    [334,118,-28,-219],[458,153,68,188],[532,257,31,-211],
+    [500,372,-55,207],[391,424,61,197],[282,453,90,-234],
+    [177,402,38,-174],[189,288,19,-191],[323,178,66,176] ],
   [ [420,242,20,139],[473,290,-67,-140],[425,370,-15,-38],
     [324,394,21,141],[244,344,-50,-137],[236,285,13,-127],
     [382,272,54,133],[283,167,17,-132],[152,268,-20,128],
-    [441,313,-24,-146] ],
+    [441,313,-24,-146],[223,226,59,184],[484,254,34,184],
+    [447,390,76,-189],[255,397,83,221],[368,158,-50,201] ],
   [ [343,254,9,-136],[395,323,-18,121],[329,364,-23,-126],
     [254,310,21,146],[195,329,-31,100],[334,310,28,144],
-    [434,208,13,135],[278,388,2,-46] ],
+    [434,208,13,135],[278,388,2,-93],[288,190,63,166],[375,408,53,211] ],
   [ [275,264,-35,-101],[394,223,-17,117],[419,287,63,119],
     [373,365,4,63],[268,356,19,135],[306,225,29,-130],
     [309,320,70,122] ],
@@ -495,23 +526,12 @@ function tieWool() {
         const dx=r*Math.sin(p), dy=r*(1-Math.min(.21,arc*arc/24)-Math.cos(p));
         const sx=x+dx*Math.cos(direction)-dy*Math.sin(direction);
         const sy=y+dx*Math.sin(direction)+dy*Math.cos(direction);
-        letters.push({ch:word[j],sx,sy,angle:direction+p+.052*Math.sin(3*j+x),
+        letters.push({ch:word[j],sx,sy,angle:direction+p+.145*Math.sin(3*j+x),
                       weight:.78+.22*Math.cos(x+layer+j*3.71)});
         cursor+=widths[j];
       }
     }
     return letters;
-  });
-  // The first lock of each set will gently unwind along the spine.
-  strands.forEach((row,i)=>{
-    const lead=row.slice(0,worries[i].length);
-    const widths=lead.map(g=>ctx.measureText(g.ch).width+textSize*.038);
-    let dx=-widths.reduce((sum,w)=>sum+w,0)/2;
-    lead.forEach((g,k)=>{
-      const u=(dx+widths[k]/2)*Math.min(1,35/textSize);
-      g.lead={x:318+i+u,y:90+7*i+.0029*u*u,angle:.0058*u};
-      dx+=widths[k];
-    });
   });
   // Shift just the tight overlaps. Preserve word spacing on each curved lock.
   const all=strands.flat();
@@ -528,14 +548,6 @@ function tieWool() {
     }
   }
   return strands;
-}
-
-function unwind(g,layer,now) {
-  if (!g.lead || layer!==count) return g;
-  const t=(!layer || motion.matches)?1:smooth((now-lastStroke-205)/465);
-  const a=g.angle-Math.round(g.angle/tau)*tau;
-  return { ...g, sx:mix(g.sx,g.lead.x,t), sy:mix(g.sy,g.lead.y,t),
-    angle:mix(a,g.lead.angle,t) };
 }
 
 // Extend the drawing surface to the bottom edge so the actual glyphs can fall
@@ -582,21 +594,24 @@ function keepLetters(now,field) {
   }
 }
 
-let reminder;
+// A single line is enough to name what was shed and what takes its place.
+const gifts=['ease','trust','calm','grace','courage','wonder'];
 function update() {
-  clearTimeout(reminder);
   const done=phase==='done';
-  title.textContent=done ? 'Yours to Keep 2027' : 'Shear Your 2027';
+  title.classList.toggle('finished',done);
+  if(done || !count) {
+    const accent=document.createElement('i');
+    accent.textContent=done ? 'Yours' : 'your';
+    if(done) title.replaceChildren(accent,' to keep in 2027');
+    else title.replaceChildren('Shear ',accent,' 2027');
+  }
   reset.hidden=!done;
   if (done) score.textContent=greeting;
-  else if(!count) score.textContent='Swipe to shear away your worries.';
+  else if (!count) score.textContent='Swipe the sheep. Shed the stress.';
   else {
     const gone=document.createElement('span');
     gone.textContent=worries[count-1];
-    score.replaceChildren('Goodbye, ',gone,'.');
-    if(count<6) reminder=setTimeout(()=>{
-      score.textContent='Swipe to let go of '+worries[count]+'.';
-    },2350);
+    score.replaceChildren('Less ',gone,'. More '+gifts[count-1]+'.');
   }
   canvas.tabIndex=count<6 ? 0 : -1;
   canvas.setAttribute('role',count<6 ? 'button' : 'img');
@@ -617,8 +632,7 @@ function release(at,dir,force) {
   const field=pressure(now);
   // A wave passes through the fleece. The part closest to the swipe snags
   // first. Once a glyph slips loose there is no preset path or landing slot.
-  if (!motion.matches) for(const knot of knots[count]) {
-    const g=unwind(knot,count,now);
+  if (!motion.matches) for(const g of knots[count]) {
     const start=shift(g.sx,g.sy,count,field);
     const tight=shift(g.sx,g.sy,count,{...dir,origin:at,age:.085,load:77+force*23});
     const dx=g.sx-at.x, dy=g.sy-at.y;
@@ -712,16 +726,17 @@ function paint(now) {
   ctx.translate(55,50);
   const field=pressure(now);
   ctx.save();
-  sheep(now,field,startFinal ? hops(now-startFinal) : still);
+  const jump=startFinal ? hops(now-startFinal) : still;
+  const {follow,tilt,shut}=sheep(now,field,jump);
   setType(textSize);
   keepLetters(now,field);
   for (let i=5;i>=count;i--) {
-    for (const knot of knots[i]) {
-      const g=unwind(knot,i,now);
+    for (const g of knots[i]) {
       const point=shift(g.sx,g.sy,i,field);
       letter(g.ch,point.x,point.y,g.angle);
     }
   }
+  portrait(now,field,jump,follow,tilt,shut);
   ctx.restore();
   // Preserve a small reading space as the clippings pass the instruction.
   const caption=score.getBoundingClientRect();
@@ -740,6 +755,7 @@ function paint(now) {
   falling=falling.filter(g=>g.y<ground+textSize*1.75);
   ctx.globalAlpha=1;
   if (falling.length || peel || phase==='finishing' || now-lastStroke<730 ||
+      (startFinal && !motion.matches && now-startFinal<2940) ||
       now-blinkAt<180 || (pointer && !pointer.used && now-pointer.startTime<120)) draw();
 }
 
