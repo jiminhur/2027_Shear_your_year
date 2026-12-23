@@ -2,52 +2,28 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>Shear Your Year — 2027</title>
-  <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="Shear the sheep and keep three words for 2027.">
-  <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./style.css?v=type-27">
-  <script defer src="./script.js?v=type-27"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Shear Your 2027</title>
+  <meta name="theme-color" content="#0b1947">
+  <meta name="description" content="Shear away the worries. Keep the good things.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='24' r='23' fill='%23f22718'/%3E%3Ccircle cx='17' cy='21' r='3' fill='white'/%3E%3Ccircle cx='31' cy='21' r='3' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./style.css?v=meadow27">
+  <script defer src="./script.js?v=meadow27"></script>
 </head>
 <body>
+  <canvas id="meadow" aria-hidden="true"></canvas>
   <main id="card">
-    <header>
-      <h1 id="headline">Shear Your Year</h1>
-      <button id="sound" class="icon" aria-pressed="true" aria-label="Mute sound"><canvas width="64" height="64" aria-hidden="true"></canvas></button>
-    </header>
-    <canvas id="mast" width="2050" height="935" role="img" aria-label="2027"></canvas>
-    <section class="center" aria-label="The red sheep" id="stage">
-      <canvas width="1500" height="1660" id="sheep" role="application" aria-label="Swipe to shear. Or use the arrow keys to choose a word and Space to cut it." tabindex="0"></canvas>
-      <p id="prompt" role="status" aria-live="polite"></p>
+    <h1 id="title">Shear Your 2027</h1>
+    <button id="reset" type="button" aria-label="Start over" hidden>
+      <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.65" aria-hidden="true">
+        <path d="M4 4v6h6M4.2 9.9a8 8 0 1 1 .5 5.5"/>
+      </svg>
+    </button>
+    <section class="stage" aria-label="Red sheep">
+      <canvas id="sheep" tabindex="0" role="button" aria-label="Swipe the sheep or press to shear one layer"></canvas>
     </section>
-    <footer>
-      <button id="select" aria-haspopup="dialog"><span aria-hidden="true">1</span>Keep</button>
-      <button id="release" aria-haspopup="dialog"><span aria-hidden="true">2</span>Let Go</button>
-      <div class="tools">
-        <button id="undo" aria-label="Undo" title="Undo" class="icon" hidden><canvas width="64" height="64" aria-hidden="true"></canvas></button>
-        <button id="reset" aria-label="Start over" title="Start over" class="icon" hidden><canvas width="64" height="64" aria-hidden="true"></canvas></button>
-      </div>
-      <button id="save" aria-haspopup="dialog" hidden>Save postcard</button>
-    </footer>
+    <p id="score" aria-live="polite">Swipe to shear away your worries.</p>
   </main>
-  <dialog id="picker" aria-labelledby="pickTitle">
-    <form method="dialog">
-      <div class="row">
-        <h2 id="pickTitle"><span id="pickText"></span><span id="number"></span></h2>
-        <button value="cancel" class="icon close" aria-label="Close"><canvas width="64" height="64" aria-hidden="true"></canvas></button>
-      </div>
-      <div id="choices"></div>
-      <button class="apply" value="apply" id="apply"></button>
-    </form>
-  </dialog>
-  <dialog id="proof" aria-label="Your New Year postcard">
-    <div class="row">
-      <a id="download" download="Shear-Your-Year-2027.png">Save image</a>
-      <button id="close" class="icon close" aria-label="Close"><canvas width="64" height="64" aria-hidden="true"></canvas></button>
-    </div>
-    <img id="art" width="2400" height="1600" alt="Your New Year postcard">
-  </dialog>
   <noscript>Enable JavaScript to shear the sheep.</noscript>
 </body>
 </html>
