@@ -3,47 +3,40 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Shear your 2027</title>
+  <title>Shear Your Year · 2027</title>
   <meta name="theme-color" content="#0b1947">
-  <meta name="description" content="Shear away the worries. Keep the good things.">
+  <meta name="description" content="Quite a year, wasn’t it? Swipe away the worries of 2026.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='24' r='23' fill='%23f22718'/%3E%3Ccircle cx='17' cy='21' r='3' fill='white'/%3E%3Ccircle cx='31' cy='21' r='3' fill='white'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./style.css?v=solstice27">
-  <script defer src="./script.js?v=solstice27"></script>
+  <link rel="stylesheet" href="./style.css?v=lighter27">
+  <script defer src="./script.js?v=lighter27"></script>
 </head>
 <body>
   <canvas id="meadow" aria-hidden="true"></canvas>
+  <canvas id="stars" aria-hidden="true" hidden></canvas>
   <main id="card">
-    <h1 id="title">Shear <i>your</i> 2027</h1>
+    <h1 id="title" aria-live="polite">Quite a year, <i>wasn’t it?</i></h1>
     <button id="reset" type="button" aria-label="Start over" hidden>
       <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.65" aria-hidden="true">
         <path d="M4 4v6h6M4.2 9.9a8 8 0 1 1 .5 5.5"/>
       </svg>
     </button>
     <section class="stage" aria-label="Red sheep">
-      <svg class="sky" viewBox="0 0 640 640" fill="currentColor" aria-hidden="true">
-        <defs>
-          <path id="star" d="M0 -25 C1.6 -5.2 3.2 -2.2 18 0 C3.2 2.2 1.6 5.2 0 25 C-1.6 5.2 -3.2 2.2 -18 0 C-3.2 -2.2 -1.6 -5.2 0 -25Z"/>
-        </defs>
-        <g transform="translate(54 10) rotate(-9)">
-          <use href="#star" style="--wait:.02s"/>
-        </g>
-        <g transform="translate(370 12) scale(.78) rotate(8)">
-          <use href="#star" style="--wait:.27s"/>
-        </g>
-        <g transform="translate(567 83) rotate(12) scale(1.22)">
-          <use href="#star" style="--wait:.49s"/>
-        </g>
-        <g class="dust">
-          <circle cx="95" cy="-13" r="2.2"/><circle cx="21" cy="61" r="2"/>
-          <circle cx="251" cy="20" r="2.7"/><circle cx="296" cy="-33" r="1.8"/>
-          <circle cx="437" cy="41" r="2.1"/><circle cx="511" cy="12" r="3"/>
-          <circle cx="613" cy="48" r="2.2"/><circle cx="624" cy="162" r="2.3"/>
-        </g>
-      </svg>
       <canvas id="sheep" tabindex="0" role="button" aria-label="Swipe the sheep or press to shear one layer"></canvas>
     </section>
-    <p id="score" aria-live="polite">Swipe the sheep. Shed the stress.</p>
+    <p id="score" aria-live="polite">Swipe away the worries of 2026.</p>
   </main>
+  <svg id="clipper" aria-hidden="true" viewBox="-16 -2 32 52" hidden>
+    <g fill="#fffbed" stroke="#111424" stroke-width="1.5" stroke-linejoin="round">
+      <path d="M-11 6H11L10 16Q6 24 7.7 35L8 40C8.4 50 -8.4 50 -8 40L-7.7 35Q-6 24 -10 16Z"/>
+      <path fill="#111424" d="M-10 10H10V14H-10Z"/>
+      <rect x="-2.2" y="22" width="4.4" height="9" rx="2.2" fill="#111424"/>
+      <circle cx="0" cy="24" r="2.15" fill="#f63020" stroke="none"/>
+      <g class="blade">
+        <path d="M-12 0H12V8H-12Z"/>
+        <path d="M-9 0v4 M-6 0v4 M-3 0v4 M0 0v4 M3 0v4 M6 0v4 M9 0v4"/>
+      </g>
+    </g>
+  </svg>
   <noscript>Enable JavaScript to shear the sheep.</noscript>
 </body>
 </html>
